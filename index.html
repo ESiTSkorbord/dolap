@@ -1,0 +1,33 @@
+<!doctype html>
+<!--- Dolap Bekçisi uygulaması: telefona yüklenir, cihazın sayfasını kendi ağından açar ---01/01/2027---16:00 -->
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dolap Bekçisi</title><meta name="theme-color" content="#12804a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="ikon-192.png"><link rel="apple-touch-icon" href="ikon-180.png">
+<style>*{box-sizing:border-box}[hidden]{display:none!important}body{font:17px/1.45 system-ui;margin:0;background:#eef3f0;color:#14241b}main{max-width:420px;margin:auto;padding:36px 20px;text-align:center}img{width:112px;height:112px}h1{font-size:24px;margin:14px 0 6px}p{margin:10px 0}button,input,a.b{display:block;width:100%;font:inherit;padding:15px;border-radius:12px;border:1px solid #d5e0d9;background:#fff;color:inherit;margin-top:12px;text-align:center;text-decoration:none}button.g{background:#12804a;border-color:#12804a;color:#fff;font-weight:700}.s{color:#5d6f65;font-size:15px}
+@media(prefers-color-scheme:dark){body{background:#101713;color:#e9f3ed}button,input,a.b{background:#1a241e;border-color:#2d3b33}.s{color:#9bb0a4}}</style></head>
+<body><main><img src="ikon-192.png" alt=""><h1>Dolap Bekçisi</h1><p id="d" role="status"></p>
+<div id="kur" hidden><button class="g" id="yuk">Ana ekrana yükle</button><p class="s" id="tarif" hidden></p><button id="ac">Yüklemeden aç</button></div>
+<div id="bul" hidden><p class="s">Telefon, cihazla aynı WiFi ağında olmalı. Adres panelde yazar; görmek için cihazdaki SUSTUR butonuna bir kez bas.</p><input id="ip" inputmode="decimal" autocomplete="off" placeholder="Örnek 192.168.1.137" aria-label="Cihazın adresi"><button class="g" id="git">Bağlan</button><button id="ara">Ağda ara</button><a class="b" id="dog" hidden>Tarayıcıda aç</a></div></main>
+<script>(()=>{
+const $=i=>document.getElementById(i),OZEL=/^(10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/;
+const oku=()=>{try{return localStorage.getItem('dolapIp')||''}catch(e){return ''}},yaz=v=>{try{localStorage.setItem('dolapIp',v)}catch(e){}};
+const uygulama=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,iphone=/iPhone|iPad/.test(navigator.userAgent);
+const gel=decodeURIComponent(location.hash.slice(1));if(OZEL.test(gel))yaz(gel);if(location.hash)history.replaceState(null,'',location.pathname);
+const al=(u,ms)=>{const k=new AbortController(),z=setTimeout(()=>k.abort(),ms);return fetch(u,{signal:k.signal,cache:'no-store',targetAddressSpace:'local'}).then(r=>{if(!r.ok)throw 0;return r.text()}).finally(()=>clearTimeout(z))};
+// Ağdaki başka bir cihaz yanıt verirse Dolap sanılmasın diye sürüm adına bakılır
+const kim=async(h,ms)=>{const j=JSON.parse(await al('http://'+h+'/durum',ms));if(!/^Dolap/.test(j.surum)||!OZEL.test(j.ip))throw 0;return j.ip};
+const izin=async()=>{for(const n of['local-network','local-network-access'])try{return(await navigator.permissions.query({name:n})).state}catch(e){}return ''};
+const sayfa=async ip=>{const h=await al('http://'+ip+'/',15000);if(!h.includes('Dolap Bekçisi'))throw 0;yaz(ip);
+const ek='<script>(()=>{const B="http://'+ip+'",f=window.__f||(window.__f=window.fetch.bind(window)),X=XMLHttpRequest.prototype,o=window.__x||(window.__x=X.open);window.DOLAP_APP=1;window.fetch=(u,a)=>typeof u=="string"&&u[0]=="/"?f(B+u,{...a,targetAddressSpace:"local"}):f(u,a);X.open=function(m,u,...k){return o.call(this,m,u[0]=="/"?B+u:u,...k)}})()<\/script><link rel="manifest" href="manifest.webmanifest">';
+document.open();document.write(h.replace('<head>','<head>'+ek));document.close()};
+const ara=async ip=>{$('d').textContent='Cihaz ağda aranıyor…';try{return await kim('dolap.local',3000)}catch(e){}
+const t=(ip||'192.168.1.1').split('.').slice(0,3).join('.'),T=[...new Set([t,'192.168.1','192.168.0'])];for(const a of T){const S=[...Array(254).keys()].map(i=>a+'.'+(i+1));let b='';await Promise.all([...Array(32)].map(async()=>{while(S.length&&!b){const h=S.shift();try{b=b||await kim(h,1500)}catch(e){}}}));if(b)return b}throw 0};
+const formu=async m=>{const ip=oku();$('kur').hidden=true;$('bul').hidden=false;$('d').textContent=await izin()=='denied'?'Telefon yerel ağ iznini kapatmış. Chrome\'da bu sayfanın site ayarlarından "Yerel ağ" iznini aç.':m;$('ip').value=ip;$('dog').hidden=!ip;$('dog').href='http://'+ip+'/'};
+const baglan=async()=>{$('kur').hidden=$('bul').hidden=true;const ip=oku();try{if(ip){$('d').textContent='Cihaza bağlanıyor… Telefon izin sorarsa "İzin ver"e bas.';try{return await sayfa(await kim(ip,20000))}catch(e){}}if(await izin()=='denied')throw 0;await sayfa(await ara(ip))}catch(e){formu('Cihaz bulunamadı.')}};
+let istek=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();istek=e;$('tarif').hidden=true});
+addEventListener('appinstalled',()=>{$('d').textContent='Yüklendi. Artık ana ekrandaki Dolap simgesinden aç.';$('yuk').hidden=true});
+$('yuk').onclick=async()=>{if(istek){istek.prompt();await istek.userChoice;istek=null;return}$('tarif').hidden=false;$('tarif').textContent=iphone?'Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye bas.':'Chrome\'un sağ üstündeki ⋮ menüsünde "Ana ekrana ekle" ya da "Uygulamayı yükle"ye bas. Zaten yüklüyse simge ana ekrandadır.'};
+$('ac').onclick=baglan;$('ara').onclick=()=>{$('bul').hidden=true;ara(oku()).then(sayfa).catch(()=>formu('Cihaz bulunamadı.'))};
+$('git').onclick=()=>{const v=$('ip').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/,/g,'.');if(!OZEL.test(v))return $('d').textContent='Adres 192.168.1.137 gibi olmalı.';yaz(v);baglan()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(uygulama)baglan();else{$('kur').hidden=false;$('d').textContent=oku()?'Cihazın adresi: '+oku():'Yükledikten sonra cihazı ağda kendisi bulur.'}
+})()</script></body></html>
